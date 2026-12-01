@@ -1974,7 +1974,7 @@
         },
         {
             title: "Step 3: Deploy Stations 1, 2, and 3",
-            prompt: "Turn on the Epicentral Angle Markers (°) and Show Shadow Zones in the toolbox so you know where to place each station. Drag Station 1 to ~45°, Station 2 into the S-wave shadow zone (>120°), and Station 3 to ~110°.",
+            prompt: "Turn on the Epicentral Angle Markers (°) and Show Shadow Zones in the toolbox so you know where to place each station. Drag Station 1 to ~45°, Station 2 into the S-wave shadow zone (~120°), and Station 3 to ~110°.",
             validate: () => {
                 if (!degreeToggle.checked) {
                     return { pass: false, err: "Check 'Show Epicentral Angle Markers (°)' in the toolbox to help position the stations." };
