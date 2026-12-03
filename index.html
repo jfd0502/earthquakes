@@ -354,7 +354,7 @@
 
 <div id="top-navbar">
     <div class="navbar-title">
-        <span>🌎 Interactive Earth Simulator</span>
+        <span>🌎 Interactive Earthquake Simulator</span>
     </div>
 
     <div class="segmented-control">
@@ -362,7 +362,7 @@
         <button id="labModeBtn" class="toggle-tab">Interactive Lab Mode</button>
     </div>
 
-    <button id="openJournalBtn" class="journal-trigger-btn">
+    <button id="openJournalBtn" class="journal-trigger-btn" style="visibility: hidden; pointer-events: none;">
         <span>📓</span> Digital Journal
     </button>
 </div>
@@ -2271,11 +2271,13 @@
         }
     });
 
-    labModeBtn.addEventListener('click', () => {
+   labModeBtn.addEventListener('click', () => {
         currentMode = 'lab';
         labModeBtn.classList.add('active');
         freePlayBtn.classList.remove('active');
         labGuideCard.style.display = 'block';
+        openJournalBtn.style.visibility = 'visible';
+        openJournalBtn.style.pointerEvents = 'auto';
         currentStepIndex = 0;
         loadStep(0);
     });
@@ -2285,7 +2287,10 @@
         freePlayBtn.classList.add('active');
         labModeBtn.classList.remove('active');
         labGuideCard.style.display = 'none';
+        openJournalBtn.style.visibility = 'hidden';
+        openJournalBtn.style.pointerEvents = 'none';
         openJournalBtn.classList.remove('strobe');
+        journalModal.classList.remove('show');
     });
 
     renderPropagation(); 
