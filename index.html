@@ -445,8 +445,8 @@
 
     <div id="canvas-container">
         <div id="floating-legend" style="position: absolute; top: 20px; left: 20px; background: rgba(43, 43, 54, 0.85); padding: 12px; border-radius: 8px; border: 1px solid #6272a4; box-shadow: 0 4px 10px rgba(0,0,0,0.5); pointer-events: none; z-index: 10;">
-            <div class="legend-item" style="margin-bottom: 8px;"><div class="color-box" style="background-color: var(--p-wave);"></div><span style="font-size: 0.9rem; font-weight: bold;">Primary (P)</span></div>
-            <div class="legend-item" style="margin-bottom: 0;"><div class="color-box" style="background-color: var(--s-wave);"></div><span style="font-size: 0.9rem; font-weight: bold;">Secondary (S)</span></div>
+            <div class="legend-item" style="margin-bottom: 8px;"><div class="color-box" style="background-color: var(--p-wave);"></div><span style="font-size: 0.9rem; font-weight: bold;">Primary (P) Vectors</span></div>
+            <div class="legend-item" style="margin-bottom: 0;"><div class="color-box" style="background-color: var(--s-wave);"></div><span style="font-size: 0.9rem; font-weight: bold;">Secondary (S) Vectors</span></div>
         </div>
         <canvas id="simCanvas" width="650" height="650"></canvas>
     </div>
@@ -548,7 +548,7 @@
             </div>
 
             <div class="input-group">
-                <label for="stn3-interval">Station 3 (110°) S-P Interval (min):</label>
+                <label for="stn3-interval">Station 3 (90°) S-P Interval (min):</label>
                 <input type="number" id="stn3-interval" step="0.1" placeholder="0.0">
             </div>
             
@@ -577,7 +577,7 @@
             <p id="step7-lock-msg" style="color: var(--danger); font-size: 0.85rem; margin-top: 5px; margin-bottom: 10px;">
                 🔒 You must click/inspect all four layers in the simulator before unlocking this response box.
             </p>
-            <textarea id="journal-sec7" disabled placeholder="Observe both the wave arcs on the globe and the material propagation animation. Explain how wave behavior changes in each layer (Crust, Mantle, Outer Core, Inner Core)..."></textarea>
+            <textarea id="journal-sec7" disabled placeholder="Observe both the wave vectors on the globe and the material propagation animation. Explain how wave behavior changes in each layer (Crust, Mantle, Outer Core, Inner Core)..."></textarea>
         </div>
 
         <!-- Section 8: Final Synthesis & Wave Physics -->
@@ -587,6 +587,15 @@
             <textarea id="journal-sec8" placeholder="Provide your explanation..."></textarea>
             <button class="action-btn" onclick="submitStep8()" style="margin-top: 10px; background-color: var(--success); color: #1e1e24;">Validate & Submit Section 8</button>
             <div id="step8-feedback" class="feedback"></div>
+        </div>
+
+        <!-- Section 9: Wave Speed, State of Matter & Refraction -->
+        <div class="journal-section" id="section-9">
+            <h3>Section 9: Wave Speed & Path Refraction</h3>
+            <p style="font-size: 0.85rem; color: #aaa; margin-top: 0;">Describe how the speed of P-waves and S-waves changes as they pass through the Earth, and explain what happens to the wave path as the speed changes:</p>
+            <textarea id="journal-sec9" placeholder="Describe how wave speed changes across layers and what happens to the wave path..."></textarea>
+            <button class="action-btn" onclick="submitStep9()" style="margin-top: 10px; background-color: var(--success); color: #1e1e24;">Validate & Submit Section 9</button>
+            <div id="step9-feedback" class="feedback"></div>
         </div>
 
         <div class="journal-status-bar">
@@ -905,19 +914,19 @@
         ctx.save();
         ctx.translate(cx, cy);
 
-        // 1. Draw S-Wave Shadow Zone
+        // 1. Draw S-Wave Shadow Zone (> 103° / ~1.80 rad)
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.arc(0, 0, maxRadius, epicenterAngle + 2.02, epicenterAngle + (Math.PI * 2) - 2.02);
+        ctx.arc(0, 0, maxRadius, epicenterAngle + 1.80, epicenterAngle + (Math.PI * 2) - 1.80);
         ctx.fillStyle = 'rgba(255, 121, 198, 0.15)'; 
         ctx.fill();
 
-        // 2. Draw P-Wave Shadow Zone 
+        // 2. Draw P-Wave Shadow Zone (103° to 142° / 1.80 to 2.48 rad)
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.arc(0, 0, maxRadius, epicenterAngle + 2.02, epicenterAngle + 2.48);
+        ctx.arc(0, 0, maxRadius, epicenterAngle + 1.80, epicenterAngle + 2.48);
         ctx.moveTo(0, 0);
-        ctx.arc(0, 0, maxRadius, epicenterAngle - 2.48, epicenterAngle - 2.02);
+        ctx.arc(0, 0, maxRadius, epicenterAngle - 2.48, epicenterAngle - 1.80);
         ctx.fillStyle = 'rgba(139, 233, 253, 0.25)'; 
         ctx.fill();
 
@@ -930,9 +939,9 @@
         ctx.fillText("S-Wave Shadow Zone", (maxRadius * 0.82) * Math.cos(sLabelRad), (maxRadius * 0.82) * Math.sin(sLabelRad));
 
         ctx.fillStyle = 'rgba(139, 233, 253, 0.9)';
-        const pLabelRad1 = epicenterAngle + 2.25;
+        const pLabelRad1 = epicenterAngle + 2.14;
         ctx.fillText("P & S Shadow", (maxRadius * 0.85) * Math.cos(pLabelRad1), (maxRadius * 0.85) * Math.sin(pLabelRad1));
-        const pLabelRad2 = epicenterAngle - 2.25;
+        const pLabelRad2 = epicenterAngle - 2.14;
         ctx.fillText("P & S Shadow", (maxRadius * 0.85) * Math.cos(pLabelRad2), (maxRadius * 0.85) * Math.sin(pLabelRad2));
 
         ctx.restore();
@@ -988,6 +997,223 @@
         });
     }
 
+    // --- VECTOR RAY TRACING & RENDERING HELPERS ---
+    function circleIntersect(p0, d, r) {
+        const b = 2 * (p0.x * d.x + p0.y * d.y);
+        const c = (p0.x * p0.x + p0.y * p0.y) - r * r;
+        const disc = b * b - 4 * c;
+        if (disc < 0) return [];
+        const sq = Math.sqrt(disc);
+        const t1 = (-b - sq) / 2;
+        const t2 = (-b + sq) / 2;
+        return [t1, t2].filter(t => t > 1e-4).sort((a, b) => a - b);
+    }
+
+    function generateCurvedSegment(pStart, pEnd, bendFactor, steps = 16) {
+        const pts = [];
+        const mx = (pStart.x + pEnd.x) / 2;
+        const my = (pStart.y + pEnd.y) / 2;
+        const distCenter = Math.hypot(mx, my);
+        let nx = 0, ny = 0;
+        if (distCenter > 1e-3) {
+            nx = mx / distCenter;
+            ny = my / distCenter;
+        }
+        const segLen = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
+        const ctrl = {
+            x: mx + nx * segLen * bendFactor,
+            y: my + ny * segLen * bendFactor
+        };
+
+        for (let i = 1; i <= steps; i++) {
+            const t = i / steps;
+            const mt = 1 - t;
+            const x = mt * mt * pStart.x + 2 * mt * t * ctrl.x + t * t * pEnd.x;
+            const y = mt * mt * pStart.y + 2 * mt * t * ctrl.y + t * t * pEnd.y;
+            pts.push({ x, y });
+        }
+        return pts;
+    }
+
+    function buildCoreExitRay(pEntry, sign, exitSurfaceAngleFromSouth, rTarget, bendFactor, speed, steps = 16) {
+        const targetAngle = Math.PI / 2 - sign * exitSurfaceAngleFromSouth;
+        const pEnd = {
+            x: rTarget * Math.cos(targetAngle),
+            y: rTarget * Math.sin(targetAngle)
+        };
+        return {
+            pts: [pEntry, ...generateCurvedSegment(pEntry, pEnd, bendFactor, steps)],
+            speed
+        };
+    }
+
+    function buildSeismicRay(theta0, isP) {
+        const R = maxRadius;
+        const rCore = layers[1].radius;
+        const rInner = layers[0].radius;
+
+        const vMantle = isP ? pSpeed : sSpeed;
+        const vOuter = isP ? pSpeed * 0.65 : 0;
+        const vInner = isP ? pSpeed * 1.35 : 0;
+
+        const p0 = { x: 0, y: -R };
+        const dir0 = { x: Math.sin(theta0), y: Math.cos(theta0) };
+        const impactParam = R * Math.sin(Math.abs(theta0));
+        const sign = theta0 >= 0 ? 1 : -1;
+
+        const segments = [];
+
+        // Case 1: Ray remains purely in the Mantle (misses Outer Core, landing in 0°–102° zone)
+        if (impactParam >= rCore) {
+            const hitsR = circleIntersect(p0, dir0, R);
+            const tExit = hitsR[hitsR.length - 1];
+            const pExit = { x: p0.x + dir0.x * tExit, y: p0.y + dir0.y * tExit };
+            segments.push({
+                pts: [p0, ...generateCurvedSegment(p0, pExit, 0.12, 24)],
+                speed: vMantle
+            });
+            return segments;
+        }
+
+        // Case 2: Ray hits the Outer Core boundary
+        const hitsCore = circleIntersect(p0, dir0, rCore);
+        const tCoreEntry = hitsCore[0];
+        const pCoreEntry = { x: p0.x + dir0.x * tCoreEntry, y: p0.y + dir0.y * tCoreEntry };
+
+        segments.push({
+            pts: [p0, ...generateCurvedSegment(p0, pCoreEntry, isP ? 0.06 : 0.04, 14)],
+            speed: vMantle
+        });
+
+        if (!isP) {
+            return segments;
+        }
+
+        const coreRatio = Math.min(0.99, impactParam / rCore);
+
+        if (coreRatio < 0.42) {
+            const innerEntryOffset = sign * (coreRatio * 0.42);
+            const innerEntryAngle = -Math.PI / 2 + innerEntryOffset;
+            const pInnerEntry = {
+                x: rInner * Math.cos(innerEntryAngle),
+                y: rInner * Math.sin(innerEntryAngle)
+            };
+
+            segments.push({
+                pts: [pCoreEntry, ...generateCurvedSegment(pCoreEntry, pInnerEntry, -0.08, 12)],
+                speed: vOuter
+            });
+
+            const innerExitOffset = sign * (coreRatio * 0.34);
+            const innerExitAngle = Math.PI / 2 - innerExitOffset;
+            const pInnerExit = {
+                x: rInner * Math.cos(innerExitAngle),
+                y: rInner * Math.sin(innerExitAngle)
+            };
+            segments.push({
+                pts: [pInnerEntry, ...generateCurvedSegment(pInnerEntry, pInnerExit, 0.10, 12)],
+                speed: vInner
+            });
+
+            const coreExitOffset = sign * (coreRatio * 0.48);
+            const coreExitAngle = Math.PI / 2 - coreExitOffset;
+            const pCoreExit = {
+                x: rCore * Math.cos(coreExitAngle),
+                y: rCore * Math.sin(coreExitAngle)
+            };
+            segments.push({
+                pts: [pInnerExit, ...generateCurvedSegment(pInnerExit, pCoreExit, -0.08, 12)],
+                speed: vOuter
+            });
+
+            const surfOffsetFromSouth = coreRatio * 0.65;
+            segments.push(buildCoreExitRay(pCoreExit, sign, surfOffsetFromSouth, R, 0.05, vMantle, 14));
+        } else {
+            const norm = (coreRatio - 0.42) / 0.57;
+            const coreExitFromSouth = 0.22 + norm * 0.30;
+            const coreExitAngle = Math.PI / 2 - sign * coreExitFromSouth;
+            const pCoreExit = {
+                x: rCore * Math.cos(coreExitAngle),
+                y: rCore * Math.sin(coreExitAngle)
+            };
+
+            segments.push({
+                pts: [pCoreEntry, ...generateCurvedSegment(pCoreEntry, pCoreExit, -0.14, 18)],
+                speed: vOuter
+            });
+
+            const surfOffsetFromSouth = 0.28 + norm * 0.36;
+            segments.push(buildCoreExitRay(pCoreExit, sign, surfOffsetFromSouth, R, 0.07, vMantle, 14));
+        }
+
+        return segments;
+    }
+
+    function drawArrowhead(tip, prev, color) {
+        const angle = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+        const headLen = 9;
+        ctx.save();
+        ctx.translate(tip.x, tip.y);
+        ctx.rotate(angle);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-headLen, -4.5);
+        ctx.lineTo(-headLen * 0.72, 0);
+        ctx.lineTo(-headLen, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function renderRayVector(segments, currentTime, color) {
+        let remainingTime = currentTime;
+        const drawnPts = [];
+
+        for (let seg of segments) {
+            if (remainingTime <= 0) break;
+            const pts = seg.pts;
+            if (drawnPts.length === 0) drawnPts.push(pts[0]);
+
+            for (let i = 1; i < pts.length; i++) {
+                const pA = pts[i - 1];
+                const pB = pts[i];
+                const segDist = Math.hypot(pB.x - pA.x, pB.y - pA.y);
+                const segTime = segDist / seg.speed;
+
+                if (remainingTime >= segTime) {
+                    drawnPts.push(pB);
+                    remainingTime -= segTime;
+                } else {
+                    const frac = Math.max(0, remainingTime / segTime);
+                    drawnPts.push({
+                        x: pA.x + (pB.x - pA.x) * frac,
+                        y: pA.y + (pB.y - pA.y) * frac
+                    });
+                    remainingTime = 0;
+                    break;
+                }
+            }
+        }
+
+        if (drawnPts.length < 2) return;
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(drawnPts[0].x, drawnPts[0].y);
+        for (let i = 1; i < drawnPts.length; i++) {
+            ctx.lineTo(drawnPts[i].x, drawnPts[i].y);
+        }
+        ctx.stroke();
+
+        const tip = drawnPts[drawnPts.length - 1];
+        const prev = drawnPts[drawnPts.length - 2];
+        drawArrowhead(tip, prev, color);
+    }
+
     function drawWaves() {
         if (animationTime <= 0) return;
 
@@ -1000,176 +1226,30 @@
         ctx.translate(cx, cy);
         ctx.rotate(epicenterAngle + Math.PI / 2);
 
-        const R = maxRadius;
-        const rCore = layers[1].radius; 
-        const rInner = layers[0].radius; 
+        const pRayAngles = [
+            -1.32, -1.12, -0.94, -0.78, -0.66,  // Left Mantle P-rays (lands cleanly above 103°)
+            -0.555, -0.46, -0.34, -0.21, -0.08, // Left Core-refracted P-rays (143°–180°)
+             0.08,  0.21,  0.34,  0.46,  0.555, // Right Core-refracted P-rays (143°–180°)
+             0.66,  0.78,  0.94,  1.12,  1.32   // Right Mantle P-rays (lands cleanly above 103°)
+        ];
 
-        // --- S WAVES ---
-        const sDist = animationTime * sSpeed;
-        ctx.save();
-        
-        const alpha = Math.asin(rCore / R); 
-        ctx.beginPath();
-        ctx.arc(0, 0, maxRadius * 4, 0, Math.PI * 2, false); 
-        const startAngle = -alpha;            
-        const endAngle = -Math.PI + alpha;     
-        
-        ctx.moveTo(rCore * Math.cos(alpha), -rCore * Math.sin(alpha));
-        ctx.arc(0, 0, rCore, startAngle, endAngle, true); 
-        ctx.lineTo(-maxRadius * 4 * Math.sin(alpha), -R + maxRadius * 4 * Math.cos(alpha)); 
-        ctx.lineTo(maxRadius * 4 * Math.sin(alpha), -R + maxRadius * 4 * Math.cos(alpha)); 
-        ctx.closePath(); 
-        ctx.clip(); 
+        const sRayAngles = [
+            -1.22, -1.03, -0.86, -0.71,         // Left Mantle S-rays
+            -0.44, -0.28, -0.14,  0.00,         // Center S-rays (blocked at liquid Outer Core)
+             0.14,  0.28,  0.44,                // Right-center S-rays (blocked at liquid Outer Core)
+             0.71,  0.86,  1.03,  1.22          // Right Mantle S-rays
+        ];
 
-        ctx.strokeStyle = 'rgba(255, 121, 198, 0.8)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, -R, sDist, 0, Math.PI * 2);
-        ctx.stroke();
-        
-        ctx.restore();
+        sRayAngles.forEach(theta => {
+            const sSegments = buildSeismicRay(theta, false);
+            renderRayVector(sSegments, animationTime, 'rgba(255, 121, 198, 0.92)');
+        });
 
-        // --- P WAVES ---
-        const vMantle = pSpeed;
-        const vOuter = pSpeed * 0.65;
-        const vInner = pSpeed * 1.35;
+        pRayAngles.forEach(theta => {
+            const pSegments = buildSeismicRay(theta, true);
+            renderRayVector(pSegments, animationTime, 'rgba(139, 233, 253, 0.95)');
+        });
 
-        const t1 = (R - rCore) / vMantle;
-        const t2 = (rCore - rInner) / vOuter;
-        const t3 = (2 * rInner) / vInner;
-        const t4 = (rCore - rInner) / vOuter;
-        const tOuterFull = (2 * rCore) / vOuter;
-        
-        const centerCone = 0.35;
-
-        // 1. UNBENT MANTLE P-WAVE
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(0, 0, maxRadius * 2, -Math.PI/2 - 2.02, -Math.PI/2 + 2.02, false);
-        ctx.arc(0, 0, rCore, -Math.PI/2 + 2.02, -Math.PI/2 - 2.02, true);
-        ctx.clip(); 
-
-        ctx.strokeStyle = 'rgba(139, 233, 253, 0.8)'; 
-        ctx.lineWidth = 3; 
-        ctx.beginPath();
-        ctx.arc(0, -R, animationTime * vMantle, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore(); 
-
-        if (animationTime > t1) {
-            let rSlowInside = (R - rCore) + (animationTime - t1) * vOuter;
-            let rSlowOutside = (R + rCore) + (animationTime - (t1 + tOuterFull)) * vMantle;
-
-            // 2A. Flanks INSIDE Outer Core
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(0, 0, rCore, 0, Math.PI * 2);      
-            ctx.arc(0, 0, rInner, 0, Math.PI * 2, true); 
-            ctx.clip();
-            
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.arc(0, 0, maxRadius * 2, -Math.PI/2 + centerCone, Math.PI/2 - centerCone, false); 
-            ctx.lineTo(0,0);
-            ctx.moveTo(0,0);
-            ctx.arc(0, 0, maxRadius * 2, Math.PI/2 + centerCone, 3*Math.PI/2 - centerCone, false); 
-            ctx.lineTo(0,0);
-            ctx.clip();
-
-            ctx.strokeStyle = 'rgba(139, 233, 253, 0.7)';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(0, -R, rSlowInside, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-
-           // 2B. Flanks EXITING into Bottom Mantle
-            let rBottomMantleFlank = animationTime > t1 + tOuterFull ? rSlowOutside : rSlowInside;
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(-R*2, -R*2, R*4, R*4);
-            ctx.arc(0, 0, rCore, 0, Math.PI * 2, true); 
-            ctx.clip();
-
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.arc(0, 0, maxRadius * 2, -Math.PI/2 + 2.48, Math.PI*1.5 - 2.48, false);
-            ctx.lineTo(0,0);
-            ctx.clip();
-            
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.arc(0, 0, maxRadius * 2, -Math.PI/2 + centerCone, Math.PI/2 - centerCone, false);
-            ctx.lineTo(0,0);
-            ctx.moveTo(0,0);
-            ctx.arc(0, 0, maxRadius * 2, Math.PI/2 + centerCone, 3*Math.PI/2 - centerCone, false);
-            ctx.lineTo(0,0);
-            ctx.clip();
-
-            ctx.strokeStyle = 'rgba(139, 233, 253, 0.5)';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(0, -R, rBottomMantleFlank, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-
-            // --- 3. CENTER BULGE ---
-            let rCenter;
-            let phase = 0; 
-            
-            if (animationTime <= t1 + t2) {
-                rCenter = (R - rCore) + (animationTime - t1) * vOuter;
-                phase = 0;
-            } else if (animationTime <= t1 + t2 + t3) {
-                rCenter = (R - rInner) + (animationTime - (t1 + t2)) * vInner;
-                phase = 1;
-            } else if (animationTime <= t1 + t2 + t3 + t4) {
-                rCenter = (R + rInner) + (animationTime - (t1 + t2 + t3)) * vOuter;
-                phase = 2;
-            } else {
-                rCenter = (R + rCore) + (animationTime - (t1 + t2 + t3 + t4)) * vMantle;
-                phase = 3;
-            }
-
-            ctx.save();
-            
-            ctx.beginPath();
-            if (phase === 0) {
-                ctx.arc(0, 0, rCore, Math.PI, Math.PI * 2); 
-                ctx.arc(0, 0, rInner, Math.PI * 2, Math.PI, true); 
-                ctx.closePath();
-            } else if (phase === 1) {
-                ctx.arc(0, 0, rInner, 0, Math.PI * 2); 
-            } else if (phase === 2) {
-                ctx.arc(0, 0, rCore, 0, Math.PI); 
-                ctx.arc(0, 0, rInner, Math.PI, 0, true); 
-                ctx.closePath();
-            } else {
-                ctx.arc(0, 0, maxRadius * 2, 0, Math.PI); 
-                ctx.arc(0, 0, rCore, Math.PI, 0, true); 
-                ctx.closePath();
-            }
-            ctx.clip();
-
-            if (phase !== 1) {
-                ctx.beginPath();
-                ctx.moveTo(0, 0);
-                ctx.arc(0, 0, maxRadius * 2, Math.PI/2 - centerCone, Math.PI/2 + centerCone, false);
-                ctx.lineTo(0,0);
-                ctx.arc(0, 0, maxRadius * 2, -Math.PI/2 - centerCone, -Math.PI/2 + centerCone, false);
-                ctx.closePath();
-                ctx.clip();
-            }
-
-            ctx.strokeStyle = phase === 1 ? 'rgba(139, 233, 253, 1)' : 'rgba(139, 233, 253, 0.8)'; 
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(0, -R, rCenter, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-        }
-        
         ctx.restore();
     }
 
@@ -1259,8 +1339,8 @@
         const maxChord = 2 * maxRadius;
         const attenuation = Math.max(0.15, 1 - (chord / maxChord));
         
-        const pShadow = shortestDelta > 2.02 && shortestDelta < 2.48; 
-        const sShadow = shortestDelta > 2.02; 
+        const pShadow = shortestDelta > 1.80 && shortestDelta < 2.48; 
+        const sShadow = shortestDelta > 1.80; 
         
         const R = maxRadius;
         const rCore = layers[1].radius;
@@ -1272,7 +1352,7 @@
 
         let pArrivalRaw;
         
-        if (shortestDelta <= 2.02) {
+        if (shortestDelta <= 1.80) {
             pArrivalRaw = chord / vMantle;
         } else if (pShadow) {
             pArrivalRaw = maxTime + 100; 
@@ -1354,7 +1434,6 @@
                 sCtx.stroke();
             }
 
-            // Drawn on top with outline for clear contrast against the wave
             sCtx.textAlign = 'center';
             sCtx.font = 'bold 9px "Segoe UI", sans-serif';
             for (let i = 100; i <= maxTime; i += 100) {
@@ -1455,7 +1534,6 @@
             mCtx.stroke();
         }
 
-        // Draw time stamps at bottom with high-contrast background strokes
         mCtx.font = 'bold 11px "Segoe UI", sans-serif';
         mCtx.textAlign = 'center';
         for (let i = 0; i <= maxTime; i += 50) {
@@ -1560,10 +1638,10 @@
             let delta = Math.abs(epicenterAngle - clickAngle);
             delta = Math.min(delta, 2 * Math.PI - delta);
 
-            if (delta > 2.02 && delta <= 2.48) {
+            if (delta > 1.80 && delta <= 2.48) {
                 document.getElementById('layer-name').innerText = "P & S Wave Shadow Zone";
                 document.getElementById('layer-name').style.color = "#bd93f9"; 
-                document.getElementById('layer-radius').innerText = "116° to 142° from Epicenter";
+                document.getElementById('layer-radius').innerText = "103° to 142° from Epicenter";
                 document.getElementById('layer-state').innerText = "Blocked & Bent";
                 document.getElementById('layer-temp').innerText = "--";
                 document.getElementById('layer-density').innerText = "--";
@@ -1593,7 +1671,6 @@
             }
 
             if (selectedLayer) {
-                // Register inspection for Step 7 unlocking
                 inspectedLayers[selectedLayer.id] = true;
                 const tagEl = document.getElementById(`tag-${selectedLayer.id}`);
                 if (tagEl) tagEl.classList.add('visited');
@@ -1800,14 +1877,13 @@
     const openJournalBtn = document.getElementById('openJournalBtn');
     const journalSaveStatus = document.getElementById('journalSaveStatus');
 
-    const journalFields = ['journal-sec2', 'journal-sec6-compare', 'journal-sec6-shadow', 'journal-sec7', 'journal-sec8', 'stn1-interval', 'stn3-interval'];
+    const journalFields = ['journal-sec2', 'journal-sec6-compare', 'journal-sec6-shadow', 'journal-sec7', 'journal-sec8', 'journal-sec9', 'stn1-interval', 'stn3-interval'];
 
     openJournalBtn.addEventListener('click', () => {
         journalModal.classList.add('show');
         openJournalBtn.classList.remove('strobe');
     });
 
-    // Save/Restore Journal Data
     function saveJournalData() {
         const data = {};
         journalFields.forEach(id => {
@@ -1878,7 +1954,7 @@
 
         if (!stn1 || !stn3 || stn1.pArrival === undefined || stn3.pArrival === undefined) {
             feedback.className = "feedback error";
-            feedback.innerText = "Deploy Station 1 (~45°) and Station 3 (~110°) and click TRIGGER first!";
+            feedback.innerText = "Deploy Station 1 (~45°) and Station 3 (~90°) and click TRIGGER first!";
             return false;
         }
 
@@ -1894,7 +1970,7 @@
             return true;
         } else {
             feedback.className = "feedback error";
-            feedback.innerText = `✗ Out of range. Expected: Station 1 ~${exp1.toFixed(1)} min, Station 3 ~${exp3.toFixed(1)} min.`;
+            feedback.innerText = "Incorrect. Go back and check the seismogram.";
             return false;
         }
     }
@@ -1930,6 +2006,48 @@
 
         feedback.className = "feedback success";
         feedback.innerText = "✓ Section 8 response validated and accepted successfully!";
+        return true;
+    }
+
+    // Step 9 Validation Engine
+    function submitStep9() {
+        const text = document.getElementById('journal-sec9').value.trim();
+        const feedback = document.getElementById('step9-feedback');
+
+        if (!isRealText(text, 10)) {
+            feedback.className = "feedback error";
+            feedback.innerText = "Validation Failed: Please write a complete explanation using real words and sentences.";
+            return false;
+        }
+
+        const startsCapital = /^[A-Z]/.test(text);
+        const endsPunctuation = /[.!?]$/.test(text);
+
+        if (!startsCapital || !endsPunctuation) {
+            feedback.className = "feedback error";
+            feedback.innerText = "Validation Failed: Ensure your response starts with a capital letter and ends with punctuation.";
+            return false;
+        }
+
+        const lower = text.toLowerCase();
+        const hasStateOfMatter = /\b(solid|solids|liquid|liquids|state of matter|states of matter|phase)\b/i.test(lower);
+        const hasSpeedChange = /\b(fast|faster|slow|slower|speed|speeds|velocity|velocities|accelerat|decelerat|stop|stops|block|blocked)\b/i.test(lower);
+        const hasPathBend = /\b(bend|bends|bending|bent|curve|curves|curving|curved|refract|refracts|refracting|refraction|deflect|direction|angle)\b/i.test(lower);
+
+        if (!hasStateOfMatter || !hasSpeedChange) {
+            feedback.className = "feedback error";
+            feedback.innerText = "Not quite. Hint: Explain how P-wave and S-wave speeds change depending on the state of matter (solids vs. liquids) they travel through.";
+            return false;
+        }
+
+        if (!hasPathBend) {
+            feedback.className = "feedback error";
+            feedback.innerText = "Almost there! Hint: Explain what happens to the shape or direction of the wave path when the waves hit a new layer and change speed.";
+            return false;
+        }
+
+        feedback.className = "feedback success";
+        feedback.innerText = "✓ Section 9 response validated and accepted successfully!";
         return true;
     }
 
@@ -1974,7 +2092,7 @@
         },
         {
             title: "Step 3: Deploy Stations 1, 2, and 3",
-            prompt: "Turn on the Epicentral Angle Markers (°) and Show Shadow Zones in the toolbox so you know where to place each station. Drag Station 1 to ~45°, Station 2 into the S-wave shadow zone (~120°), and Station 3 to ~110°.",
+            prompt: "Turn on the Epicentral Angle Markers (°) and Show Shadow Zones in the toolbox so you know where to place each station. Drag Station 1 to ~45°, Station 2 into the S-wave shadow zone (~120°), and Station 3 to ~90°.",
             validate: () => {
                 if (!degreeToggle.checked) {
                     return { pass: false, err: "Check 'Show Epicentral Angle Markers (°)' in the toolbox to help position the stations." };
@@ -1995,17 +2113,17 @@
 
                 if (d1 < 25 || d1 > 65) return { pass: false, err: `Station 1 is at ${d1.toFixed(0)}°. Move it closer to ~45°.` };
                 if (d2 <= 103) return { pass: false, err: `Station 2 is at ${d2.toFixed(0)}°. Move it into the S-wave shadow zone (~120°).` };
-                if (d3 < 95 || d3 > 120) return { pass: false, err: `Station 3 is at ${d3.toFixed(0)}°. Move it closer to ~110°.` };
+                if (d3 < 75 || d3 > 102) return { pass: false, err: `Station 3 is at ${d3.toFixed(0)}°. Move it closer to ~90°.` };
 
                 return { pass: true };
             }
         },
         {
             title: "Step 4: Wavefront Observation",
-            prompt: "Click the TRIGGER button. Watch the wavefronts travel through the interior.",
+            prompt: "Click the TRIGGER button. Watch the seismic wave vectors travel through the interior.",
             validate: () => {
                 if (!isAnimating && animationTime === 0) {
-                    return { pass: false, err: "Click the TRIGGER button to send seismic waves through the planet." };
+                    return { pass: false, err: "Click the TRIGGER button to send seismic wave vectors through the planet." };
                 }
                 return { pass: true };
             }
@@ -2044,7 +2162,7 @@
         },
         {
             title: "Step 6: Layer-by-Layer Propagation",
-            prompt: "Click and inspect all four layers (Crust, Mantle, Outer Core, Inner Core) on Earth. Use the slow-mo time scrubber to watch the wave arcs on the globe and observe the material propagation animation, then explain how wave behavior changes in each layer in Section 7 of your Digital Journal.",
+            prompt: "Click and inspect all four layers (Crust, Mantle, Outer Core, Inner Core) on Earth. Use the slow-mo time scrubber to watch the wave vectors on the globe and observe the material propagation animation, then explain how wave behavior changes in each layer in Section 7 of your Digital Journal.",
             validate: () => {
                 const allVisited = Object.values(inspectedLayers).every(Boolean);
                 if (!allVisited) return { pass: false, err: "Click all 4 Earth layers to inspect them!" };
@@ -2075,6 +2193,15 @@
                 if (!isValid) return { pass: false, err: "Fix the errors in Section 8 before proceeding." };
                 return { pass: true };
             }
+        },
+        {
+            title: "Step 8: Wave Speed & Path Refraction",
+            prompt: "Complete Section 9 in your Digital Journal by describing how P-wave and S-wave speeds change as they pass through Earth's layers and what happens to the wave path.",
+            validate: () => {
+                const isValid = submitStep9();
+                if (!isValid) return { pass: false, err: "Check the hint in Section 9 of your Digital Journal and revise your answer." };
+                return { pass: true };
+            }
         }
     ];
 
@@ -2087,7 +2214,7 @@
         checkWorkBtn.style.display = 'block';
         nextLabBtn.style.display = 'none';
 
-        if ([1, 4, 5, 6].includes(index)) {
+        if ([1, 4, 5, 6, 7].includes(index)) {
             openJournalBtn.classList.add('strobe');
         } else {
             openJournalBtn.classList.remove('strobe');
